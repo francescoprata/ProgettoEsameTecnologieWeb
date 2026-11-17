@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h3 class="mb-3">Gestione Parco Velivoli</h3>
+
+<!-- Modulo per inserire un nuovo velivolo (CREATE) -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white"><strong>+ Imbarca Nuovo Velivolo</strong></div>
+    <div class="card-body">
+        <form method="POST" action="/velivoli" class="row g-2">
+            <div class="col-md-2">
+                <input type="text" name="matricola" class="form-control" placeholder="Matricola (es. MM-7455)" required>
+            </div>
+            <div class="col-md-3">
+                <select name="modello" class="form-select">
+                    <option value="F-35B Lightning II">F-35B Lightning II</option>
+                    <option value="AV-8B Harrier II">AV-8B Harrier II</option>
+                    <option value="EH-101 Merlin">EH-101 Merlin</option>
+                    <option value="NH-90 NFH">NH-90 NFH</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="posizione" class="form-select">
+                    <option value="Ponte di Volo">Ponte di Volo</option>
+                    <option value="Hangar">Hangar</option>
+                    <option value="In Volo">In Volo</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="stato" class="form-select">
+                    <option value="Pronto">Pronto</option>
+                    <option value="Rifornimento">Rifornimento</option>
+                    <option value="In Manutenzione">In Manutenzione</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="number" name="carburante" class="form-control" min="0" max="100" value="100" required>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-primary w-100">Aggiungi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabella con modifica rapida ed eliminazione (UPDATE & DELETE) -->
+<div class="card shadow-sm">
+    <div class="card-body">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Matricola</th>
+                    <th>Modello</th>
+                    <th>Posizione</th>
+                    <th>Stato Operativo</th>
+                    <th>Carburante (%)</th>
+                    <th>Azioni</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in velivoli %}
+                <tr>
+                    <td><strong>{{ v['matricola'] }}</strong></td>
+                    <td>{{ v['modello'] }}</td>
+                    <form method="POST" action="/velivoli/aggiorna/{{ v['id'] }}">
+                        <td>
+                            <select name="posizione" class="form-select form-select-sm">
+                                <option value="Ponte di Volo" {% if v['posizione'] == 'Ponte di Volo' %}selected{% endif %}>Ponte di Volo</option>
+                                <option value="Hangar" {% if v['posizione'] == 'Hangar' %}selected{% endif %}>Hangar</option>
+                                <option value="In Volo" {% if v['posizione'] == 'In Volo' %}selected{% endif %}>In Volo</option>
+                            </select>
+                        </td>
+                        <td>
+                            <select name="stato" class="form-select form-select-sm">
+                                <option value="Pronto" {% if v['stato'] == 'Pronto' %}selected{% endif %}>Pronto</option>
+                                <option value="Rifornimento" {% if v['stato'] == 'Rifornimento' %}selected{% endif %}>Rifornimento</option>
+                                <option value="In Manutenzione" {% if v['stato'] == 'In Manutenzione' %}selected{% endif %}>In Manutenzione</option>
+                            </select>
+                        </td>
+                        <td style="width: 110px;">
+                            <input type="number" name="carburante" class="form-control form-control-sm" min="0" max="100" value="{{ v['carburante'] }}">
+                        </td>
+                        <td class="d-flex gap-1">
+                            <button type="submit" class="btn btn-sm btn-success">Salva</button>
+                    </form>
+                            <form method="POST" action="/velivoli/elimina/{{ v['id'] }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Elimina</button>
+                            </form>
+                        </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

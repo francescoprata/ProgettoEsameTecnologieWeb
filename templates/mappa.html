@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    /* Indicatore navale tattico pulsante sulla mappa */
+    .naval-beacon {
+        width: 18px;
+        height: 18px;
+        background-color: #0284c7;
+        border: 3px solid #ffffff;
+        border-radius: 50%;
+        box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.45);
+        animation: pulse-radar 2s infinite;
+    }
+    @keyframes pulse-radar {
+        0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.8); }
+        70% { box-shadow: 0 0 0 15px rgba(56, 189, 248, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    /* Selettore livelli e legenda in stile Plancia */
+    .leaflet-control-layers {
+        background-color: #0f172a !important;
+        color: #e2e8f0 !important;
+        border: 1px solid #0284c7 !important;
+        border-radius: 6px !important;
+    }
+    .tactical-legend {
+        background-color: rgba(15, 23, 42, 0.92);
+        border: 1px solid #0284c7;
+        color: #e2e8f0;
+        padding: 10px 14px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+        line-height: 1.5;
+    }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="mb-0 text-uppercase tracking-wide">Posizione Unità e Telemetria Meteo-Marina</h4>
+        <small class="text-muted">Seleziona <strong>Radar Tattico (Dark)</strong> dal menu sulla mappa per visualizzare le zone di interdizione costiera e i corridoi portuali</small>
+    </div>
+    <button id="btn-reset" class="btn btn-outline-info btn-sm font-monospace">
+        ⚓ RIPOSIZIONA SETTORE SUD CIPRO
+    </button>
+</div>
+
+<!-- Banner Stato Operativo Ponte -->
+<div id="banner-operativo" class="alert alert-secondary border-0 shadow-sm mb-3 font-monospace">
+    <strong>[STATO PONTE]</strong> <span id="testo-stato">Acquisizione telemetria satellitare...</span>
+</div>
+
+<!-- Pannelli Telemetria -->
+<div class="row mb-3">
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <small class="text-muted text-uppercase">Punto Nave (GPS)</small>
+                <h5 id="coord-display" class="mb-0 font-monospace text-info">{{ lat }}° N, {{ lon }}° E</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <small class="text-muted text-uppercase">Vento Relativo</small>
+                <h5 id="vento-display" class="mb-0 font-monospace">-- nodi</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <small class="text-muted text-uppercase">Stato del Mare (Onde)</small>
+                <h5 id="onde-display" class="mb-0 font-monospace">-- m</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <small class="text-muted text-uppercase">Temperatura Aria</small>
+                <h5 id="temp-display" class="mb-0 font-monospace">-- °C</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Carta Nautica -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-0">
+        <div id="map" style="height: 500px; width: 100%; border-radius: 5px;"></div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    const latIniziale = {{ lat }};
+    const lonIniziale = {{ lon }};
+
+    let latCorrente = latIniziale;
+    let lonCorrente = lonIniziale;
+
+    // 1. Vista Satellitare Reale pulita
+    const vistaSatellitare = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '&copy; Esri World Imagery'
+    });
+
+    // 2. Radar Tattico Scuro
+    const darkBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '&copy; Esri Tactical Dark'
+    });
+    const darkLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}');
+    const radarTattico = L.layerGroup([darkBase, darkLabels]);
+
+    // 3. Carta Batimetrica Navale
+    const oceanBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '&copy; Esri Ocean Bathymetry'
+    });
+    const oceanLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{z}/{y}/{x}');
+    const cartaBatimetrica = L.layerGroup([oceanBase, oceanLabels]);
+
+    // Livello segnalamenti nautici (OpenSeaMap)
+    const livelloNautico = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenSeaMap'
+    });
+
+    // --- POLIGONO AD ALTA PRECISIONE: FASCIA COSTIERA DI INTERDIZIONE (CIPRO) ---
+    const zonaInterdizioneCipro = L.polygon([
+        // Penisola del Karpas (Punta NE -> Costa Sud)
+        [35.715, 34.625], [35.650, 34.590], [35.570, 34.470], [35.480, 34.330],
+        [35.400, 34.180], [35.330, 34.060],
+        // Golfo di Famagosta -> Capo Greco
+        [35.230, 33.950], [35.130, 33.975], [35.040, 34.035], [34.945, 34.105],
+        // Costa Sud-Est: Agia Napa -> Capo Pyla -> Golfo di Larnaca (curva interna precisa)
+        [34.955, 33.980], [34.935, 33.875], [34.962, 33.790], [34.965, 33.700],
+        [34.920, 33.658], [34.855, 33.650], [34.795, 33.635],
+        // Costa Meridionale: Capo Kiti -> Zygi -> Limassol -> Penisola di Akrotiri
+        [34.755, 33.540], [34.720, 33.420], [34.695, 33.290], [34.685, 33.170],
+        [34.665, 33.075], [34.635, 33.038], [34.565, 33.055], [34.545, 32.965],
+        // Costa Sud-Ovest: Baia di Episkopi -> Paphos -> Akamas
+        [34.635, 32.885], [34.645, 32.750], [34.665, 32.610], [34.705, 32.460],
+        [34.755, 32.385], [34.835, 32.345], [34.925, 32.290], [35.035, 32.255],
+        [35.115, 32.265],
+        // Costa Nord-Ovest: Baia di Chrysochou -> Pomos -> Baia di Morphou -> Capo Kormakitis
+        [35.065, 32.365], [35.105, 32.470], [35.195, 32.545], [35.205, 32.670],
+        [35.175, 32.815], [35.255, 32.885], [35.355, 32.895], [35.425, 32.885],
+        // Costa Settentrionale: Kyrenia -> Tatlisu -> Karpas Nord
+        [35.375, 33.040], [35.360, 33.220], [35.360, 33.410], [35.375, 33.610],
+        [35.430, 33.810], [35.510, 34.010], [35.605, 34.220], [35.680, 34.430]
+    ], {
+        color: '#ef4444',
+        weight: 1.5,
+        dashArray: '5, 5',
+        fillColor: '#ef4444',
+        fillOpacity: 0.24
+    }).bindTooltip("NO-GO AREA: Bassi fondali / Interdizione costiera", { sticky: true });
+
+    // Corridoi autorizzati per avvicinamento e ormeggio (posizionati in mare davanti ai porti)
+    const corridoioLimassol = L.circle([34.638, 33.055], {
+        color: '#10b981',
+        weight: 2,
+        dashArray: '4, 4',
+        fillColor: '#10b981',
+        fillOpacity: 0.30,
+        radius: 2600
+    }).bindTooltip("CORRIDOIO PORTUALE: Limassol (Approccio consentito)", { sticky: true });
+
+    const corridoioLarnaca = L.circle([34.915, 33.675], {
+        color: '#10b981',
+        weight: 2,
+        dashArray: '4, 4',
+        fillColor: '#10b981',
+        fillOpacity: 0.30,
+        radius: 2600
+    }).bindTooltip("CORRIDOIO PORTUALE: Larnaca (Approccio consentito)", { sticky: true });
+
+    const overlayTatticoRadar = L.layerGroup([zonaInterdizioneCipro, corridoioLimassol, corridoioLarnaca]);
+
+    // Legenda tattica (visibile solo in modalità Radar)
+    const legendaRadar = L.control({ position: 'bottomright' });
+    legendaRadar.onAdd = function() {
+        const div = L.DomUtil.create('div', 'tactical-legend font-monospace');
+        div.innerHTML = `
+            <div class="text-info fw-bold mb-1">OVERLAY TATTICO NAVALE</div>
+            <div><span style="color:#ef4444;">■</span> Zona Vietata / Bassi Fondali</div>
+            <div><span style="color:#10b981;">●</span> Corridoio Approccio Porto</div>
+            <div><span style="color:#38bdf8;">◌</span> Raggio Sorveglianza (15 NM)</div>
+        `;
+        return div;
+    };
+
+    // Inizializziamo la mappa con Vista Satellitare (senza overlay tattico)
+    const map = L.map('map', {
+        center: [latIniziale, lonIniziale],
+        zoom: 8,
+        layers: [vistaSatellitare, livelloNautico]
+    });
+
+    const baseMaps = {
+        "🛰️ Vista Satellitare": vistaSatellitare,
+        "📡 Radar Tattico (Dark)": radarTattico,
+        "🌊 Batimetrica Navale": cartaBatimetrica
+    };
+    const overlayMaps = {
+        "⚓ Segnalamenti Nautici": livelloNautico
+    };
+    L.control.layers(baseMaps, overlayMaps).addTo(map);
+    L.control.scale({ imperial: false }).addTo(map);
+
+    // Mostra le aree vietate SOLO quando è attivo "Radar Tattico (Dark)"
+    map.on('baselayerchange', function(e) {
+        if (e.name === "📡 Radar Tattico (Dark)") {
+            overlayTatticoRadar.addTo(map);
+            legendaRadar.addTo(map);
+        } else {
+            map.removeLayer(overlayTatticoRadar);
+            map.removeControl(legendaRadar);
+        }
+    });
+
+    // Segnaposto Nave Trieste e raggio operativo (15 NM = 27.780 m)
+    const iconaNave = L.divIcon({
+        className: 'custom-naval-icon',
+        html: '<div class="naval-beacon"></div>',
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+    });
+
+    const markerNave = L.marker([latIniziale, lonIniziale], { icon: iconaNave }).addTo(map);
+    markerNave.bindPopup("<strong>⚓ Nave Trieste (L9890)</strong><br>Settore Mediterraneo Orientale");
+
+    const cerchioOperativo = L.circle([latIniziale, lonIniziale], {
+        color: '#38bdf8',
+        weight: 1.5,
+        dashArray: '6, 6',
+        fillColor: '#0284c7',
+        fillOpacity: 0.12,
+        radius: 27780
+    }).addTo(map);
+
+    function verificaESpostaNave(latTarget, lonTarget) {
+        const banner = document.getElementById("banner-operativo");
+        document.getElementById("testo-stato").innerText = "Verifica navigabilità e telemetria satellitare...";
+
+        fetch(`/api/meteo?lat=${latTarget}&lon=${lonTarget}`)
+            .then(response => response.json())
+            .then(dati => {
+                if (dati.errore) {
+                    document.getElementById("testo-stato").innerText = "Errore connessione satellite: " + dati.errore;
+                    return;
+                }
+
+                if (!dati.in_mare) {
+                    banner.className = "alert alert-danger border-0 shadow-sm mb-3 font-monospace";
+                    document.getElementById("testo-stato").innerText = dati.messaggio;
+                    return;
+                }
+
+                latCorrente = latTarget;
+                lonCorrente = lonTarget;
+
+                markerNave.setLatLng([latCorrente, lonCorrente]);
+                cerchioOperativo.setLatLng([latCorrente, lonCorrente]);
+                markerNave.setPopupContent(`<strong>⚓ Nave Trieste (L9890)</strong><br>Posizione: ${latCorrente.toFixed(2)}° N, ${lonCorrente.toFixed(2)}° E`);
+
+                document.getElementById("coord-display").innerText = `${latCorrente.toFixed(4)}° N, ${lonCorrente.toFixed(4)}° E`;
+                document.getElementById("vento-display").innerText = `${dati.vento_nodi} kt (${dati.direzione_vento}°)`;
+                document.getElementById("onde-display").innerText = dati.altezza_onde;
+                document.getElementById("temp-display").innerText = `${dati.temperatura} °C`;
+                document.getElementById("testo-stato").innerText = dati.stato_ponte;
+
+                banner.className = `alert alert-${dati.colore} border-0 shadow-sm mb-3 font-monospace`;
+            });
+    }
+
+    verificaESpostaNave(latIniziale, lonIniziale);
+
+    map.on('click', function(e) {
+        verificaESpostaNave(e.latlng.lat, e.latlng.lng);
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", function() {
+        map.setView([latIniziale, lonIniziale], 8);
+        verificaESpostaNave(latIniziale, lonIniziale);
+    });
+</script>
+{% endblock %}

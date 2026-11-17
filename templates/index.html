@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card kpi-card shadow-sm">
+            <div class="card-body">
+                <div class="text-uppercase text-muted small">Line-Up Imbarcato</div>
+                <h2 class="mb-0 font-monospace fw-bold text-info">{{ totale }} <span class="fs-6 fw-normal text-muted">unità</span></h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card kpi-card kpi-success shadow-sm">
+            <div class="card-body">
+                <div class="text-uppercase text-muted small">Pronti al Decollo (Combat Ready)</div>
+                <h2 class="mb-0 font-monospace fw-bold text-success">{{ pronti }} <span class="fs-6 fw-normal text-muted">unità</span></h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card kpi-card kpi-danger shadow-sm">
+            <div class="card-body">
+                <div class="text-uppercase text-muted small">Fermo Tecnico / Hangar</div>
+                <h2 class="mb-0 font-monospace fw-bold text-danger">{{ in_manutenzione }} <span class="fs-6 fw-normal text-muted">unità</span></h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header">Situazione Operativa Ponte di Volo e Hangar</div>
+    <div class="card-body">
+        <table class="table table-striped align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Matricola</th>
+                    <th>Linea / Modello</th>
+                    <th>Dislocazione</th>
+                    <th>Stato Operativo</th>
+                    <th style="width: 22%;">Carburante (JP-5)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in velivoli %}
+                <tr>
+                    <td class="font-monospace text-info"><strong>{{ v['matricola'] }}</strong></td>
+                    <td>{{ v['modello'] }}</td>
+                    <td>{{ v['posizione'] }}</td>
+                    <td>
+                        {% if v['stato'] == 'Pronto' %}
+                            <span class="badge bg-success-subtle text-success border border-success">PRONTO</span>
+                        {% elif v['stato'] == 'In Manutenzione' %}
+                            <span class="badge bg-danger-subtle text-danger border border-danger">AVARIA / MANUT.</span>
+                        {% else %}
+                            <span class="badge bg-warning-subtle text-warning border border-warning">{{ v['stato']|upper }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height: 8px; background-color: #090d16;">
+                                <div class="progress-bar {% if v['carburante'] < 40 %}bg-danger{% elif v['carburante'] < 75 %}bg-warning{% else %}bg-info{% endif %}"
+                                     style="width: {{ v['carburante'] }}%;"></div>
+                            </div>
+                            <span class="font-monospace small">{{ v['carburante'] }}%</span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header">Segnalazioni Avarie Attive (Priorità Officina)</div>
+    <div class="card-body">
+        {% if manutenzioni %}
+            <ul class="list-group list-group-flush">
+                {% for m in manutenzioni %}
+                <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center px-0">
+                    <div>
+                        <span class="font-monospace text-info fw-bold">[{{ m['matricola'] }}]</span>
+                        <span class="text-muted">({{ m['modello'] }})</span> — {{ m['descrizione'] }}
+                    </div>
+                    <span class="badge bg-danger">PRIORITÀ {{ m['priorita']|upper }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted mb-0 font-monospace small">NESSUNA AVARIA SEGNALATA A BORDO.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

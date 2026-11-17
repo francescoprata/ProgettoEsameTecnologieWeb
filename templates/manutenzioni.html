@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h3 class="mb-3">Officina di Bordo e Ticket Guasti</h3>
+
+<!-- Modulo apertura nuovo ticket -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white"><strong>+ Segnala Nuova Anomalia</strong></div>
+    <div class="card-body">
+        <form method="POST" action="/manutenzioni" class="row g-2">
+            <div class="col-md-3">
+                <select name="velivolo_id" class="form-select" required>
+                    {% for v in velivoli %}
+                        <option value="{{ v['id'] }}">{{ v['matricola'] }} - {{ v['modello'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5">
+                <input type="text" name="descrizione" class="form-control" placeholder="Descrizione guasto (es. Verifica impianto idraulico)" required>
+            </div>
+            <div class="col-md-2">
+                <select name="priorita" class="form-select">
+                    <option value="Bassa">Priorità Bassa</option>
+                    <option value="Media">Priorità Media</option>
+                    <option value="Alta">Priorità Alta</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-danger w-100">Apri Ticket</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Elenco interventi -->
+<div class="card shadow-sm">
+    <div class="card-body">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Velivolo</th>
+                    <th>Descrizione Intervento</th>
+                    <th>Priorità</th>
+                    <th>Stato Ticket</th>
+                    <th>Azione</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in tickets %}
+                <tr>
+                    <td><strong>{{ t['matricola'] }}</strong> ({{ t['modello'] }})</td>
+                    <td>{{ t['descrizione'] }}</td>
+                    <td>{{ t['priorita'] }}</td>
+                    <td>
+                        {% if t['risolto'] == 'No' %}
+                            <span class="badge bg-danger">Aperto</span>
+                        {% else %}
+                            <span class="badge bg-success">Risolto</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if t['risolto'] == 'No' %}
+                            <form method="POST" action="/manutenzioni/chiudi/{{ t['id'] }}">
+                                <button type="submit" class="btn btn-sm btn-success">Segna Risolto</button>
+                            </form>
+                        {% else %}
+                            <span class="text-muted small">Completato</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
