@@ -23,7 +23,7 @@ L'applicazione adotta un'architettura **Client-Server a 3 livelli** con approcci
 | :--- | :--- | :--- |
 | **Backend** | **Python 3 + Flask** | Micro-framework leggero che consente il controllo diretto sulle rotte HTTP, sulla validazione dei dati in ingresso e sull'orchestrazione delle chiamate verso API esterne. |
 | **Database** | **SQLite 3** | Database relazionale *serverless* ACID-compliant. Scelto al posto di file JSON/CSV o NoSQL per garantire **integrità referenziale** (`FOREIGN KEY` con `ON DELETE CASCADE`) tra velivoli e ticket di manutenzione e vincoli di unicità (`UNIQUE`) sulle matricole. |
-| **Frontend** | **HTML5, CSS3, Bootstrap 5, JS (ES6)** | Interfaccia *responsive* progettata in tema scuro navale (*Plancia Notturna*), con aggiornamento dinamico della mappa tramite `fetch` API senza ricaricamento della pagina. |
+| **Frontend** | **HTML5, CSS3, Bootstrap 5, JS (ES6)** | Interfaccia *responsive* progettata in tema scuro navale, con aggiornamento dinamico della mappa tramite `fetch` API senza ricaricamento della pagina. |
 | **GIS & API Esterni** | **Leaflet.js, Esri, OpenSeaMap, Open-Meteo** | Stack cartografico e meteorologico open-data che non richiede chiavi API commerciali esposte nel client. |
 
 ### Struttura del Progetto
@@ -44,7 +44,7 @@ portaerei_web/
 
 ---
 
-## 3. Approfondimenti Tecnici ("Sporcarsi le Mani")
+## 3. Approfondimenti Tecnici
 
 * **Orchestrazione API Meteo-Marine:** L'endpoint interno `/api/meteo` interroga tre servizi REST esterni (*Open-Meteo Weather*, *Open-Meteo Marine* e *Copernicus Elevation DEM*), aggrega i dati e valuta le soglie operative del ponte di volo.
 * **Validazione Geospaziale a Doppio Livello:** Per compensare la bassa risoluzione della griglia marina (~5–8 km) ed evitare l'effetto *nearest-neighbor snapping* vicino alle coste, il backend verifica preventivamente la quota altimetrica del punto cliccato (risoluzione 90 m) e lo scostamento dalla griglia marina, bloccando le rotte su terraferma o bassi fondali ma consentendo l'avvicinamento nei **corridoi portuali autorizzati** (Limassol e Larnaca).
