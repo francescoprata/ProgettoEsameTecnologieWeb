@@ -88,11 +88,16 @@ portaerei_web/
 
 ---
 
-## 5. Dichiarazione sull'Uso di Strumenti di AI
+## 5. Dichiarazione sull'Uso di Strumenti di AI e Progetti Precedenti
 
-In conformità con le linee guida del corso, si dichiara che durante lo sviluppo del progetto sono stati utilizzati strumenti di Intelligenza Artificiale Generativa (Google Gemini) come supporto didattico e ingegneristico per:
-* la definizione dell'architettura software e dello schema relazionale normalizzato;
-* il debugging dell'integrazione con le API geospaziali/meteo-marine e la stesura dei componenti di interfaccia Bootstrap/Leaflet;
-* la revisione strutturale della documentazione tecnica.
+### Origine dello Scenario Operativo
+Lo scenario geografico iniziale (posizionamento dell'unità navale nel settore a sud dell'isola di Cipro) riprende un contesto operativo già utilizzato dall'autore in una precedente esercitazione didattica. **L'intera applicazione web** (architettura client-server, database relazionale, backend Flask, interfaccia grafica e integrazione con le API meteo-marine/GIS) è stata progettata e sviluppata interamente ex novo per l'esame di Tecnologie Web.
 
-Tutto il codice sorgente è stato integralmente verificato, testato, adattato al dominio applicativo e compreso dall'autore ai fini della discussione orale.
+### Dichiarazione uso di AI
+Si dichiara che per la realizzazione del presente progetto software ci si è avvalsi dell'ausilio del seguente strumento di Intelligenza Artificiale Generativa:
+
+- **Google Gemini**: utilizzato come supporto didattico per il brainstorming architetturale, la scrittura guidata del codice (backend Flask, query SQL, integrazione Leaflet/Open-Meteo) e la strutturazione della documentazione tecnica.
+
+L'architettura complessiva del sistema, la scelta dei vincoli di dominio (blocchi di sicurezza sul ponte di volo e validazione delle rotte costiere) e l'adattamento funzionale sono frutto dell'elaborazione dell'autore.
+
+L'autore dichiara di aver effettuato personalmente la verifica funzionale e di sicurezza del codice generato, assumendosi la piena e personale responsabilità del progetto presentato.
