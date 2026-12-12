@@ -1,12 +1,12 @@
-# Sistema C2 Ponte di Volo e Telemetria Meteo-Marina — Nave Trieste (L9890)
+# Sistema C2 Parco Veivoli e Telemetria Meteo-Marina — Nave Trieste 
 
-Applicazione web dinamica sviluppata per l'esame di **Tecnologie Web**. Il sistema simula una console di Comando e Controllo (C2) per il coordinamento delle operazioni di volo, la gestione logistica dei velivoli imbarcati e il monitoraggio meteo-marino in tempo reale.
+Applicazione web dinamica sviluppata per l'esame di **Tecnologie Web**. Il sistema simula una console di Comando e Controllo (C2) per il coordinamento delle operazioni di manutenzione, la gestione logistica dei velivoli imbarcati e il monitoraggio meteo-marino in tempo reale.
 
 ---
 
 ## 1. Obiettivo e Problema Risolto
 
-A bordo di un'unità navale portaerei/portaelicotteri, la pianificazione delle operazioni di volo richiede il costante allineamento tra la **Plancia di Comando (COC)**, l'**Officina di Bordo** e i **sensori ambientali**. 
+A bordo di un'unità navale portaerei/portaelicotteri, la pianificazione delle operazioni di volo richiede il costante allineamento tra la **Plancia di Comando **, l'**Officina di Bordo** e i **sensori ambientali**. 
 
 L'applicazione risolve il problema della frammentazione informativa e del rischio operativo attraverso:
 * **Centralizzazione dei dati:** Un'unica piattaforma web con persistenza relazionale per monitorare in tempo reale i velivoli pronti al decollo (*Combat Ready*), quelli in rifornimento e quelli in fermo tecnico.
