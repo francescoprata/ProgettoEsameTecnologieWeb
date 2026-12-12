@@ -33,7 +33,7 @@ portaerei_web/
 ├── init_db.py              # Script di inizializzazione schema SQLite e popolamento dati iniziali
 ├── portaerei.db            # Database relazionale SQLite
 ├── requirements.txt        # Dipendenze Python del progetto
-├── Presentazione.pdf       # Lucidi della discussione d'esame
+├── Nave Trieste — Controllo Veivoli.pdf.pdf       # Lucidi della discussione d'esame
 └── templates/              # Template HTML (Jinja2)
     ├── base.html           # Layout comune, navbar tattica e orologio UTC/Zulu
     ├── index.html          # Vista 1: Plancia Operativa (KPI e riepilogo)
